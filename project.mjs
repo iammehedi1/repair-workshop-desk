@@ -56,34 +56,38 @@ export function apply(state, action, input, now = new Date().toISOString()) {
 }
 
 export function view(state) {
-  const job = get(state.jobs, state.selected);
-  const estimate = job.estimate === null ? 'Pending' : money(job.estimate);
-  const next = {
-    Intake: '', Estimate: button('approve', 'Approve estimate', job.id, 'primary'),
-    Approved: button('start', 'Start repair', job.id, 'primary'),
-    Repair: form('ready', [
+  const job=get(state.jobs,state.selected);
+  const stages=['Intake','Estimate','Approved','Repair','Ready','Collected'];
+  const estimate=job.estimate===null?'Pending':money(job.estimate);
+  const next={
+    Intake:'',
+    Estimate:button('approve','Approve estimate',job.id,'primary'),
+    Approved:button('start','Start repair',job.id,'primary'),
+    Repair:form('ready',[
       '<label class="check"><input type="checkbox" name="repaired"> Repair completed</label>',
       '<label class="check"><input type="checkbox" name="tested"> Device tested</label>',
-    ], 'Mark ready', job.id),
-    Ready: button('collect', 'Record collection', job.id, 'primary'), Collected: '',
+    ],'Mark ready',job.id),
+    Ready:button('collect','Record collection',job.id,'primary'),
+    Collected:'<p>This device has been returned to the customer.</p>',
   }[job.status];
-  return { facts: [['Open jobs', state.jobs.filter(j => j.status !== 'Collected').length],
-    ['Ready to collect', state.jobs.filter(j => j.status === 'Ready').length], ['Active ticket', job.id]],
-    panels: [
-      { title: 'Workshop queue', content: table(['Device', 'Status', 'Ticket'], state.jobs.map(j => [
-        `${cell(j.device)}<small>${cell(j.alias)} · ${cell(j.id)}</small>`, badge(j.status), button('select', 'Open', j.id),
-      ])) + form('intake', [field('device', 'Device'), field('alias', 'Customer alias'), field('problem', 'Intake problem')], 'Log intake') },
-      { title: `${job.id} · ${job.device}`, hint: job.problem,
-        content: summary([['Status', job.status], ['Estimate', estimate]]) +
-          (['Intake', 'Estimate'].includes(job.status) ? form('estimate', [
-            field('amount', 'Estimate amount', { type:'number', min:.01, step:.01, value: job.estimate === null ? '' : (job.estimate / 100).toFixed(2) }),
-          ], 'Save estimate', job.id) : '') + `<div class="toolbar">${next}${button('export', 'Customer summary', job.id)}</div>` },
-      { title: 'Bench notes and history', wide: true, content: `<div class="bench-record"><div>
-          ${form('note', [field('note', 'Bench note', { value: job.internal })], 'Save bench note', job.id)}
-          <p>Bench notes are internal to this demo and excluded from customer summaries.</p></div>
-          <ol class="history">${job.history.map(h => `<li>${cell(h.event)}<small> · ${cell(h.time.slice(0, 16).replace('T', ' '))} UTC</small></li>`).join('')}</ol></div>` },
-    ],
-  };
+  return `<div class="bench"><aside class="bench-list"><h1>Repair queue</h1>
+    <ul>${state.jobs.map(item=>`<li class="${item.id===job.id?'current':''}">
+      <div><b>${cell(item.device)}</b><small>${cell(item.id)} · ${cell(item.alias)}</small></div>
+      ${badge(item.status)}${button('select','Open',item.id)}
+    </li>`).join('')}</ul>
+    <details id="new-intake" open><summary>Log a new intake</summary>
+    ${form('intake',[field('device','Device'),field('alias','Customer alias'),field('problem','Intake problem')],'Log intake')}</details>
+    </aside><article class="job-tag"><header class="tag-header"><div><small>Repair ticket</small><h2>${cell(job.device)}</h2><p>${cell(job.problem)}</p></div><div><b>${cell(job.id)}</b>${badge(job.status)}</div></header>
+    <ol class="repair-rail" aria-label="Repair lifecycle">${stages.map((stage,index)=>`<li class="${index<=stages.indexOf(job.status)?'completed':''}"${stage===job.status?' aria-current="step"':''}>${stage}</li>`).join('')}</ol>
+    <div class="estimate-slip"><span>Estimate</span><strong>${estimate}</strong></div>
+    <section class="next-step" aria-labelledby="action-title"><h3 id="action-title">${job.status==='Repair'?'Inspection checklist':'Current step'}</h3>
+    ${['Intake','Estimate'].includes(job.status)?form('estimate',[field('amount','Estimate amount',{type:'number',min:.01,step:.01,
+      value:job.estimate===null?'':(job.estimate/100).toFixed(2)})],'Save estimate',job.id):''}
+    ${next}</section><section class="tag-history"><h3>Bench notes and history</h3>
+    ${form('note',[field('note','Bench note',{value:job.internal})],'Save bench note',job.id)}
+    <ol aria-label="Ticket history">${job.history.map(item=>`<li><time datetime="${cell(item.time)}">${cell(item.time.slice(0,16).replace('T',' '))} UTC</time>
+      <span>${cell(item.event)}</span></li>`).join('')}</ol></section>
+    <div class="tag-footer">${button('export','Customer summary',job.id)}<small>Bench notes are excluded from the customer copy.</small></div></article></div>`;
 }
 
 export function exportRows(state, input) {
