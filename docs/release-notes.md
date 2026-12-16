@@ -1,6 +1,6 @@
 # Release notes
 
-## Unreleased
+## v1.1.1 - 2026-12-17
 
 Audit hardening changes are uncommitted in the working tree; the checks below were run against that tree.
 

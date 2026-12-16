@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.1.1 - 2026-12-17
 
 - `ui.table` escapes every cell instead of inserting row values as raw HTML.
 - `ui.whole` and `ui.cents` reject non-numeric coercion such as hex, binary, exponent, booleans and arrays; `ui.requiredText` counts length in Unicode characters.
