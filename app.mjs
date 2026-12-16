@@ -10,14 +10,35 @@ if (location.hostname === 'iammehedi1.github.io') {
 const main = document.querySelector('#workspace');
 const feedback = document.querySelector('#feedback');
 const storageKey = 'demo:' + project.slug + ':v1';
+const unreadableState = 'Saved demo data could not be read. The example data has been loaded.';
 let state = readState();
+
+function isSavedState(data) {
+  if (!data || typeof data !== 'object' || typeof data.selected !== 'string') return false;
+  if (!Number.isSafeInteger(data.next) || data.next < 1) return false;
+  if (!Array.isArray(data.jobs) || data.jobs.length === 0) return false;
+  if (!data.jobs.some(job => job && typeof job === 'object' && job.id === data.selected)) return false;
+  const amountIsValid = value => value === null || (Number.isSafeInteger(value) && value > 0);
+  return data.jobs.every(job =>
+    job && typeof job === 'object' &&
+    typeof job.id === 'string' && typeof job.device === 'string' && typeof job.alias === 'string' &&
+    typeof job.problem === 'string' && typeof job.internal === 'string' &&
+    project.stages.includes(job.status) &&
+    amountIsValid(job.estimate) &&
+    (job.final === undefined || (Number.isSafeInteger(job.final) && job.final > 0)) &&
+    Array.isArray(job.history) && job.history.every(item =>
+      item && typeof item.time === 'string' && typeof item.event === 'string'));
+}
 
 function readState() {
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey));
-    if (saved && saved.version === 1) return saved.data;
+    if (saved && saved.version === 1) {
+      if (isSavedState(saved.data)) return saved.data;
+      announce(unreadableState, 'error');
+    }
   } catch {
-    announce('Saved demo data could not be read. The example data has been loaded.', 'error');
+    announce(unreadableState, 'error');
   }
   return project.seed();
 }

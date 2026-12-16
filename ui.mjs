@@ -11,14 +11,15 @@ export function requireThat(condition, message) {
 }
 
 export function whole(value, label, min = 1, max = 99999) {
-  const parsed = Number(value);
-  requireThat(String(value ?? '').trim() && Number.isSafeInteger(parsed) && parsed >= min && parsed <= max,
+  const str = typeof value === 'string' || typeof value === 'number' ? String(value).trim() : '';
+  const parsed = Number(str);
+  requireThat(/^-?\d+$/.test(str) && Number.isSafeInteger(parsed) && parsed >= min && parsed <= max,
     `${label} must be a whole number from ${min} to ${max}.`);
   return parsed;
 }
 
 export function cents(value, label, min = 1) {
-  const str = String(value ?? '').trim();
+  const str = typeof value === 'string' || typeof value === 'number' ? String(value).trim() : '';
   requireThat(/^\d{1,7}(\.\d{1,2})?$/.test(str), `Enter ${label.toLowerCase()} with up to two decimal places.`);
   const [dollars, fraction = ''] = str.split('.');
   const amount = Number(dollars) * 100 + Number(fraction.padEnd(2, '0'));
@@ -28,7 +29,8 @@ export function cents(value, label, min = 1) {
 
 export function requiredText(value, label, max = 140) {
   const text = String(value ?? '').trim();
-  requireThat(text.length > 0 && text.length <= max, `Enter ${label.toLowerCase()} (up to ${max} characters).`);
+  const length = [...text].length;
+  requireThat(length > 0 && length <= max, `Enter ${label.toLowerCase()} (up to ${max} characters).`);
   return text;
 }
 
@@ -55,7 +57,8 @@ export function field(name, label, { type = 'text', value = '', hint = '', min, 
 }
 
 export function select(name, label, options, value = '') {
-  return `<label><span>${escape(label)}</span><select name="${escape(name)}" aria-label="${escape(label)}" required><option value="" disabled${value ? '' : ' selected'}>Choose ${escape(label.toLowerCase())}</option>${options.map(([key, text]) => `<option value="${escape(key)}"${String(key) === String(value) ? ' selected' : ''}>${escape(text)}</option>`).join('')}</select></label>`;
+  const empty = value === '' || value === null || value === undefined;
+  return `<label><span>${escape(label)}</span><select name="${escape(name)}" aria-label="${escape(label)}" required><option value="" disabled${empty ? ' selected' : ''}>Choose ${escape(label.toLowerCase())}</option>${options.map(([key, text]) => `<option value="${escape(key)}"${String(key) === String(value) ? ' selected' : ''}>${escape(text)}</option>`).join('')}</select></label>`;
 }
 
 export function form(action, fields, label, id = '') {
@@ -64,7 +67,7 @@ export function form(action, fields, label, id = '') {
 
 export function table(headers, rows, empty = 'There are no records yet.') {
   if (!rows.length) return `<p class="empty">${escape(empty)}</p>`;
-  return `<div class="table-wrap" tabindex="0" role="region" aria-label="${escape(headers[0])} table"><table><thead><tr>${headers.map(header => `<th scope="col">${escape(header)}</th>`).join('')}</tr></thead><tbody>${rows.map(row => `<tr>${row.map((value, column) => column === 0 ? `<th scope="row">${value}</th>` : `<td>${value}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  return `<div class="table-wrap" tabindex="0" role="region" aria-label="${escape(headers[0])} table"><table><thead><tr>${headers.map(header => `<th scope="col">${escape(header)}</th>`).join('')}</tr></thead><tbody>${rows.map(row => `<tr>${row.map((value, column) => column === 0 ? `<th scope="row">${escape(value)}</th>` : `<td>${escape(value)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
 
 export function summary(pairs) {

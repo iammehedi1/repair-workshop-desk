@@ -21,14 +21,14 @@ jobs:
       - name: Unit and property tests with coverage
         run: npm run coverage
       - name: Sample output is reproducible from the code
-        run: npm run sample && git diff --exit-code docs/
+        run: npm run sample && git diff --exit-code docs/ && test -z "$(git ls-files --others --exclude-standard docs/)"
       - name: Assemble site (app files only)
         if: github.event_name != 'pull_request'
         run: |
           mkdir _site
           cp -R index.html *.mjs *.css fonts .nojekyll _site/
           for f in *.webp *.png *.jpg *.svg; do [ -e "$f" ] && cp "$f" _site/; done
-          rm -f _site/*.test.mjs
+          rm -f _site/*.test.mjs _site/prng.mjs
       - if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v3
         with:

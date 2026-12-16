@@ -1,14 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cents, csv, escape, money, requiredText, serial, table, whole } from './ui.mjs';
+import { cents, csv, escape, money, requiredText, select, serial, table, whole } from './ui.mjs';
 
 test('cents parses decimal strings without floating-point drift', () => {
   assert.equal(cents('0.29', 'Amount'), 29);
   assert.equal(cents('19.9', 'Amount'), 1990);
   assert.equal(cents('1234567.89', 'Amount'), 123456789);
   assert.equal(cents(' 7 ', 'Amount'), 700);
-  for (const bad of ['', '1.234', '-1', '1e3', '12,50', 'abc', '.5', '12345678']) {
-    assert.throws(() => cents(bad, 'Amount'), /two decimal places/, bad);
+  for (const bad of ['', '1.234', '-1', '1e3', '12,50', 'abc', '.5', '12345678', [5], true]) {
+    assert.throws(() => cents(bad, 'Amount'), /two decimal places/, String(bad));
   }
   assert.throws(() => cents('0.00', 'Amount'), /at least \$0\.01/);
   assert.equal(cents('0', 'Amount', 0), 0);
@@ -24,16 +24,18 @@ test('cents round-trips every two-decimal value up to $100', () => {
 test('whole accepts only safe integers inside the range', () => {
   assert.equal(whole('3', 'Qty'), 3);
   assert.equal(whole(99999, 'Qty'), 99999);
-  for (const bad of ['', ' ', '0', '-2', '1.5', '2e2x', 'NaN', '100000', null, undefined]) {
+  for (const bad of ['', ' ', '0', '-2', '1.5', '2e2x', 'NaN', '100000', null, undefined, '0x10', '0b10', '1e2', '3.0', '+3', true, [5]]) {
     assert.throws(() => whole(bad, 'Qty'), /whole number/, String(bad));
   }
   assert.equal(whole('0', 'Qty', 0), 0);
 });
 
-test('requiredText trims and enforces length', () => {
+test('requiredText trims and enforces length in characters', () => {
   assert.equal(requiredText('  Ana  ', 'Name'), 'Ana');
   assert.throws(() => requiredText('   ', 'Name'), /Enter name/);
   assert.throws(() => requiredText('x'.repeat(141), 'Name'), /140/);
+  assert.equal(requiredText('😀'.repeat(140), 'Name'), '😀'.repeat(140));
+  assert.throws(() => requiredText('😀'.repeat(141), 'Name'), /140/);
 });
 
 test('csv quotes every field, doubles quotes and neutralises spreadsheet formulas', () => {
@@ -44,9 +46,16 @@ test('csv quotes every field, doubles quotes and neutralises spreadsheet formula
 
 test('escape and table keep user text out of the markup', () => {
   assert.equal(escape(`<img src=x onerror="a('b')">&`), '&lt;img src=x onerror=&quot;a(&#39;b&#39;)&quot;&gt;&amp;');
-  const html = table(['Name'], [[escape('<b>')]]);
+  const html = table(['Name'], [['<b>', '<img src=x onerror="a(1)">']]);
   assert.ok(html.includes('&lt;b&gt;') && !html.includes('<b>'));
+  assert.ok(html.includes('&lt;img src=x onerror=&quot;a(1)&quot;&gt;') && !html.includes('<img'));
   assert.ok(table(['Name'], [], 'Nothing yet').includes('Nothing yet'));
+});
+
+test('select handles a zero value without selecting the placeholder', () => {
+  const html = select('qty', 'Quantity', [[0, 'Zero'], [1, 'One']], 0);
+  assert.match(html, /<option value="" disabled>Choose quantity<\/option>/);
+  assert.match(html, /<option value="0" selected>Zero<\/option>/);
 });
 
 test('money and serial format consistently', () => {

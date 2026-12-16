@@ -1,5 +1,20 @@
 # Release notes
 
+## Unreleased
+
+Audit hardening changes are uncommitted in the working tree; the checks below were run against that tree.
+
+### Checks run locally (macOS, Node 24.24.0)
+
+- `npm test`: 17 tests pass.
+- `npm run coverage`: 17 tests pass; line coverage project.mjs 97.27%, ui.mjs 97.59%.
+- `npm run sample`: regenerates the files under `docs/sample-*` with no diff.
+
+### Not covered
+
+- GitHub Actions run and Pages deployment for this tree. The sample check's untracked-file guard was simulated in a temporary git repository, and the Pages assembly command was simulated in a temporary directory.
+- Browser, Playwright and `impeccable detect` checks were not rerun for this uncommitted tree.
+
 ## v1.1.0 - 2026-12-16
 
 - Tested commit: `f3700e2`. The commit that adds this file changes only this file; CI runs on it as well and the release tag points at it.

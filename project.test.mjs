@@ -67,7 +67,18 @@ test('view escapes customer text and shows the final charge limit', () => {
   apply(state, 'intake', { device: '<img src=x>', alias: 'Guest', problem: 'x' }, t);
   assert.doesNotMatch(view(state), /<img src=x>/);
   state.selected = id; toRepair(state, id, '55.00');
-  assert.match(view(state), /Final charge \(up to \$60\.50\)/);
+  const html = view(state);
+  assert.match(html, /Final charge \(up to \$60\.50\)/);
+  assert.match(html, /name="final"[^>]*min="0\.01"/);
+});
+
+test('history timestamps are normalized to UTC before display', () => {
+  const state = seed();
+  apply(state, 'note', { id: 'JOB-001', note: 'Checked' }, '2026-10-16T12:00:00+02:00');
+  assert.equal(state.jobs[0].history.at(-1).time, '2026-10-16T10:00:00.000Z');
+  assert.match(view(state), /2026-10-16 10:00 UTC/);
+  apply(state, 'note', { id: 'JOB-001', note: 'Checked' }, new Date('2026-10-16T10:00:00Z'));
+  assert.equal(state.jobs[0].history.at(-1).time, '2026-10-16T10:00:00.000Z');
 });
 
 test('property: random actions only move a ticket forward one step and never break the overrun cap', () => {

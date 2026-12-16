@@ -17,7 +17,7 @@ Repair shops lose money and trust in the same few places: work starts before the
 ```sh
 git clone https://github.com/iammehedi1/repair-workshop-desk.git
 cd repair-workshop-desk
-npm test          # 14 tests, no dependencies to install
+npm test          # 17 tests, no dependencies to install
 npm start         # serves on http://127.0.0.1:11708
 ```
 
@@ -71,8 +71,8 @@ stateDiagram-v2
 
 | Check | Where | Version |
 |---|---|---|
-| `npm run coverage` (node:test, 14 tests incl. shared `ui.mjs` parser and CSV tests) | local and CI | Node 22 (CI), Node 23 (local) |
-| `npm run sample` + `git diff --exit-code docs/` | CI | Node 22 |
+| `npm run coverage` (node:test, 17 tests incl. shared `ui.mjs` parser and CSV tests, plus startup state fallback) | local and CI | Node 22 (CI), Node 24 (local) |
+| `npm run sample` + `git diff --exit-code docs/` + untracked docs check | CI | Node 22 |
 | Browser: 1440x900 and 390x844, tab order, focus ring, 44px targets, contrast, estimate-to-ready flow | local and published Pages URL | Playwright Chromium |
 | `impeccable detect` design lint | local and published Pages URL | |
 

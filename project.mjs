@@ -1,6 +1,7 @@
 import { badge, button, cell, cents, field, form, get, money, requiredText, requireThat, serial, summary, table } from './ui.mjs';
 
 export const slug = 'repair-workshop-desk';
+export const stages = ['Intake', 'Estimate', 'Approved', 'Repair', 'Ready', 'Collected'];
 const firstDate = '2026-10-15T09:00:00Z';
 // A final charge may exceed the approved estimate by at most this percentage without a new approval.
 export const overrunPercent = 10;
@@ -18,7 +19,9 @@ export function seed() {
 }
 
 function event(job, time, message) {
-  job.history.push({ time, event: message });
+  const date = new Date(time);
+  const stamp = Number.isNaN(date.getTime()) ? String(time) : date.toISOString();
+  job.history.push({ time: stamp, event: message });
   return `${job.id}: ${message}.`;
 }
 
@@ -67,7 +70,6 @@ export function apply(state, action, input, now = new Date().toISOString()) {
 
 export function view(state) {
   const job=get(state.jobs,state.selected);
-  const stages=['Intake','Estimate','Approved','Repair','Ready','Collected'];
   const estimate=job.estimate===null?'Pending':money(job.estimate);
   const next={
     Intake:'',
@@ -76,7 +78,7 @@ export function view(state) {
     Repair:form('ready',[
       '<label class="check"><input type="checkbox" name="repaired"> Repair completed</label>',
       '<label class="check"><input type="checkbox" name="tested"> Device tested</label>',
-      field('final',`Final charge (up to ${money(finalCap(job.estimate))})`,{type:'number',min:0,step:.01,value:(job.estimate/100).toFixed(2)}),
+      field('final',`Final charge (up to ${money(finalCap(job.estimate))})`,{type:'number',min:.01,step:.01,value:(job.estimate/100).toFixed(2)}),
     ],'Mark ready',job.id),
     Ready:button('collect','Record collection',job.id,'primary'),
     Collected:'<p>This device has been returned to the customer.</p>',
